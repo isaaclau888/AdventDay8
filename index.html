@@ -46,11 +46,9 @@
                 ctx.fillStyle = `hsl(${120 + data[i] / 2}, 100%, 50%)`;
                 ctx.fillRect( i * barWidth, canvas.height / 2 - barHeight / 2, barWidth - 1, barHeight); //create a bar!
                 }
-
-
+                requestAnimationFrame(draw); // call draw again to animate
         }
-
-
     </script>
 </body>
+
 </html>
