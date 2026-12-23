@@ -1,17 +1,23 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <title>Audio Visualizer</title>
 </head>
+
 <body>
+    <h1>Audio Visualizer</h1>
     <input type="file" id="file" accept="audio/*"><br><br>
     <audio id="audio" controls></audio><br><br>
     <canvas id="canvas" width="800" height="300"></canvas>
+    <button id="colorBtn">Change colour</button>
     <script>
         const fileInput = document.getElementById("file"); // file uploader
         const audio = document.getElementById("audio"); // you play audio through this
         const canvas = document.getElementById("canvas"); // the tag we draw our visualizer to
+        let hue = 120; // starting hue for the colour of the bars
+        let particles = Array.from({ length: 60 }, () => ({ x: Math.random() * 800, y: Math.random() * 300, vx: 0, vy: 0 })); // create 60 particles with random positions and velocities
 
         fileInput.addEventListener("change", (e) => {
             const file = e.target.files[0]; // get the file from the input
@@ -25,7 +31,7 @@
             if (!audioCtx) { // make sure everything is only initialized once
                 audioCtx = new AudioContext(); // if the browser-audio connection doesn't exist, create it!
                 const source = audioCtx.createMediaElementSource(audio); // audio source
-                analyzer = audioCtx.createAnalyser(); 
+                analyzer = audioCtx.createAnalyser();
                 analyzer.fftSize = 512; // the size of the FFT
                 source.connect(analyzer); // connect analuzer to the audio
                 analyzer.connect(audioCtx.destination); // send to your speakers
@@ -35,18 +41,27 @@
         });
 
         const ctx = canvas.getContext("2d"); // allows us to draw to the canvas
+        document.getElementById("colorBtn").onclick = () => { hue = (hue + 60) % 360; }; // change the hue when the button is clicked
 
         function draw() { // define a function called 'draw'
             const data = new Uint8Array(analyzer.frequencyBinCount);
             analyzer.getByteFrequencyData(data);
-            ctx.clearRect(0, 0, canvas.width, canvas.height); // clear any other rectangles
+            ctx.fillStyle = "black"; //set the background to black
+            ctx.fillRect(0, 0, canvas.width, canvas.height); 
             const barWidth = canvas.width / data.length; // define a bar width
             for (let i = 0; i < data.length; i++) { // loop through all frequencies in our data
                 const barHeight = data[i];
-                ctx.fillStyle = `hsl(${120 + data[i] / 2}, 100%, 50%)`;
-                ctx.fillRect( i * barWidth, canvas.height / 2 - barHeight / 2, barWidth - 1, barHeight); //create a bar!
-                }
-                requestAnimationFrame(draw); // call draw again to animate
+                ctx.fillStyle = `hsl(${hue + data[i] / 2}, 100%, 50%)`;
+                ctx.fillRect(i * barWidth, canvas.height / 2 - barHeight / 2, barWidth - 1, barHeight); //create a bar!
+            }
+            const wave = new Uint8Array(analyzer.fftSize);
+            analyzer.getByteTimeDomainData(wave);
+            ctx.strokeStyle = "white";
+            ctx.beginPath();
+            wave.forEach((v, i) => { const x = i / wave.length * 800, y = v / 255 * 300; i ? ctx.lineTo(x,y) : ctx.moveTo(x,y);});
+            ctx.stroke();
+            particles.forEach((p, i) => {p.vy += (data[i % data.length] - 100) / 5000; p.y += p.vy; if (p.y < 0 || p.y > 300) p.vy *= -1; ctx.fillStyle = "white"; ctx.fillRect(p.x, p.y, 2, 2);});
+            requestAnimationFrame(draw); // call draw again to animate
         }
     </script>
 </body>
